@@ -356,6 +356,7 @@ class Room {
     this.mafiaChat = [];
     this.winner = null;
     this.deadReveal = null;
+    this.pollOpen = false;
     this.speaker = null;
     this.narrator = '';
     // Rematch picks a new scene for the next lobby and the game after it. start() does not.
@@ -506,25 +507,33 @@ class Room {
     if (this.g.night === 1) return this.set('morning', SECS.morning, () => this.afterMorning(), 'Günaydın! Gün başlıyor.');
     const r = G.resolveNight(this.g, this.actions);
     r.privateMsgs.forEach(m => this.log(m.to, m.text));
-    let text = r.died.length ? `Günaydın! Bu gece ${r.deadNames.join(', ')} oyundan çıktı.` : 'Günaydın! Bu gece kimse ölmedi.';
-    if (r.revived) text += r.revived.mafia ? ` Büyücü bir MAFYAYI geri getirdi: ${this.name(r.revived.id)}!` : ` Büyücü ${this.name(r.revived.id)} oyuncusunu geri getirdi.`;
+    const text = G.nightAnnouncement(r, id => this.name(id));
     this.set('morning', SECS.morning, () => this.afterMorning(), text);
   }
 
   afterMorning() {
     const w = G.winner(this.g, false);
     if (w) return this.end(w);
-    if (!this.g.players.some(p => !p.alive)) return this.startSpeeches(false);
+    // One report vote per morning, and only when someone is out and a use remains.
+    if (!this.g.players.some(p => !p.alive) || !(this.g.reportsLeft > 0)) return this.startSpeeches(false);
     this.poll = {};
-    this.set('poll', SECS.poll, () => {
-      const yes = Object.entries(this.poll).filter(([id, v]) => v && G.byId(this.g, id).alive).length;
-      if (yes > G.alive(this.g).length / 2) {
-        const c = G.deadCounts(this.g);
-        this.deadReveal = c;
-        this.say(`Dışarıda: ${c.city} masum, ${c.mafia} mafya.`);
-      } else this.say('Çoğunluk istemedi, dışarıdakiler gizli kaldı.');
-      this.startSpeeches(false);
-    }, 'Dışarıdakilerin kaç tanesinin masum, kaç tanesinin mafya olduğunu öğrenmek ister misiniz?');
+    this.pollOpen = true;
+    const need = G.reportNeeded(G.alive(this.g).length);
+    this.set('poll', SECS.poll, () => this.finishReport(),
+      `Sabah raporu: dışarıda kaç masum, kaç mafya var? Evet gerekir: ${need}. Kalan rapor: ${this.g.reportsLeft}. İsim söylenmez.`);
+  }
+
+  // Closes the morning vote. Majority, every living ballot, or the timer — whichever comes first.
+  finishReport() {
+    if (this.phase !== 'poll' || !this.pollOpen) return;
+    this.pollOpen = false;
+    clearTimeout(this.timer);
+    const r = G.applyReport(this.g, this.poll);
+    if (r.passed) {
+      this.deadReveal = r.counts;
+      this.say(`Dışarıda: ${r.counts.city} masum, ${r.counts.mafia} mafya. Kalan rapor: ${r.reportsLeft}.`);
+    } else this.say(`Çoğunluk olmadı. Rapor açılmadı, hak duruyor (${this.g.reportsLeft}).`);
+    this.startSpeeches(false);
   }
 
   end(w) {
@@ -583,9 +592,14 @@ class Room {
           break;
         }
         return;
-      case 'poll':
-        if (this.phase === 'poll' && me?.alive && typeof data.yes === 'boolean') { this.poll[p.id] = data.yes; break; }
-        return;
+      case 'poll': {
+        if (this.phase !== 'poll' || !this.pollOpen || !me?.alive || typeof data.yes !== 'boolean') return;
+        this.poll[p.id] = data.yes;
+        const t = G.reportTally(g, this.poll);
+        const living = G.alive(g).length;
+        if (t.passed || t.ballots >= living) return this.finishReport();
+        break;
+      }
       case 'action': {
         if (this.phase !== 'night' || typeof data.type !== 'string') return;
         const a = G.validAction(g, p.id, data.type, data.target ?? null, data.role);
@@ -640,29 +654,34 @@ class Room {
     const me = g && G.byId(g, p.id);
     const over = this.phase === 'over';
     // Dead mafia see only the public board. Living mafia, from night 1 on, see teammates, the kill and the chat.
+    // While Konstantin is alive and has not used his power, eliminated players are sent no roles,
+    // teams, mate flags, or private notes. Game over still reveals every role.
+    const veiled = !!(g && me && !me.alive && !over && G.konstantinVeil(g));
     const mafiaEyes = !!(me && me.alive && me.team === 'mafia' && g.night >= 1);
     const v = {
       code: this.code, size: this.size, phase: this.phase, sceneId: knownScene(this.sceneId), myId: p.id,
       left: this.deadline ? Math.max(0, this.deadline - Date.now()) : null,
       total: this.duration,
-      narrator: this.narrator, history: this.history.slice(-30), logs: this.logs[p.id] || [],
+      narrator: this.narrator, history: this.history.slice(-30), logs: veiled ? [] : (this.logs[p.id] || []),
       players: (g ? g.players : this.players).map((x, i) => {
         const conn = this.players.find(y => y.id === x.id);
         return {
           id: x.id, name: x.name, characterId: x.characterId || conn?.characterId || null, seat: g ? x.seat : i, alive: g ? x.alive : true,
           connected: conn?.connected, nonce: conn?.nonce || 0,
           silenced: !!(g && x.silenced && x.alive),
-          mate: !!(mafiaEyes && x.team === 'mafia'),
-          role: g && (over || x.id === p.id) ? x.role : null,
+          mate: !!(mafiaEyes && !veiled && x.team === 'mafia'),
+          role: g && !veiled && (over || x.id === p.id) ? x.role : null,
         };
       }),
       audio: this.audioFor(p.id),
       winner: this.winner,
-      deadReveal: this.deadReveal,
+      deadReveal: this.deadReveal ? { city: this.deadReveal.city, mafia: this.deadReveal.mafia } : null,
       roles: G.ROLES,
     };
     if (!g || !me) return v;
-    v.me = { role: me.role, team: me.team, alive: me.alive, hasGun: me.hasGun && !g.gunUsed };
+    v.me = veiled
+      ? { role: null, team: null, alive: false, hasGun: false }
+      : { role: me.role, team: me.team, alive: me.alive, hasGun: me.hasGun && !g.gunUsed };
     v.day = g.day || 1;
     v.night = g.night;
     if (this.speaker) {
@@ -676,7 +695,11 @@ class Room {
       const t = G.tally(g, this.votes, this.candidates);
       v.vote = { candidates: this.candidates, counts: t.count, need: t.need, mine: this.votes[p.id] || [] };
     }
-    if (this.phase === 'poll') v.poll = { mine: this.poll[p.id] };
+    v.reportsLeft = g.reportsLeft;
+    if (this.phase === 'poll') {
+      const t = G.reportTally(g, this.poll);
+      v.poll = { mine: this.poll[p.id], yes: t.yes, need: t.need, living: t.living, left: g.reportsLeft };
+    }
     v.canFedai = !!(me?.alive && me.role === 'fedai' && !g.fedaiUsed && DAY_PHASES.includes(this.phase));
     if (this.phase === 'revenge' && this.revengeBy === p.id) v.revengeTargets = G.alive(g).map(x => x.id);
     if (this.phase === 'night') {
