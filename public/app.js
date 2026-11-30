@@ -621,7 +621,11 @@ document.addEventListener('focusout', () => {
 
 function renderRole(s) {
   const card = $('roleCard');
-  if (!s.me) return card.classList.add('hidden');
+  if (!s.me || !s.me.role || !s.roles[s.me.role]) {
+    card.className = 'glass role-card hidden';
+    card.innerHTML = '';
+    return;
+  }
   const r = s.roles[s.me.role];
   card.className = `glass role-card deco t-${r.team}` + (roleHidden ? ' blur' : '');
   card.innerHTML = `
@@ -801,7 +805,8 @@ function cinematic(s) {
   }
 }
 function revealRole(s) {
-  const r = s.roles[s.me.role];
+  const r = s.roles[s.me?.role];
+  if (!r) return;
   $('revealFront').className = `face front t-${r.team}`;
   $('revealFront').innerHTML = `<div class="big-icon">${r.icon}</div><div class="team">${r.team === 'mafia' ? 'MAFYA' : 'MASUM'}</div><h2>${esc(r.name)}</h2><p>${esc(r.desc)}</p>`;
   $('flip').classList.remove('on');

@@ -203,7 +203,10 @@ test('socket hardening', { timeout: 60_000 }, async (t) => {
       assert.equal(deadView.mafiaChat, undefined);
       assert.equal(deadView.mafiaKill, undefined);
       assert.ok(deadView.players.every(p => !p.mate));
-      assert.ok(deadView.players.every(p => (p.id === deadView.myId ? p.role : p.role == null)));
+      // 9-player games include a living Konstantin who has not revived, so the dead see no roles at all.
+      assert.ok(deadView.players.every(p => p.role == null));
+      assert.equal(deadView.me.role, null);
+      assert.equal(deadView.me.team, null);
       assert.deepEqual(deadView.options, []);
       assert.deepEqual(deadView.audio.sendTo, []);
       assert.deepEqual(deadView.audio.hear, []);

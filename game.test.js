@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const G = require('./game');
 
-// Fixed seating: p0 baba, p1 matador, p2 kotudoktor, p3 doktor, p4 nisanci, p5 buyucu, p6 gozcu, p7 susturucu, p8 silahci
+// Fixed seating (9): p0 baba, p1 matador, p2 kotudoktor, p3 doktor, p4 nisanci, p5 buyucu, p6 gozcu, p7 konstantin, p8 silahci
 const fresh = () => freshN(9);
 const isAlive = (g, id) => G.byId(g, id).alive;
 

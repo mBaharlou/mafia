@@ -10,6 +10,7 @@ const ROLES = {
   gozcu:      { team: 'city',  name: 'Gözcü',          icon: '👁️', desc: 'Her gece birini sorarsın: mafya mı, iyi mi? Baba iyi görünür. Rolünü belli etme!' },
   susturucu:  { team: 'city',  name: 'Susturucu',      icon: '🤐', desc: 'İstersen her gece birini seçersin; ertesi gün konuşamaz (oy verebilir).' },
   silahci:    { team: 'city',  name: 'Silahçı',        icon: '🔫', desc: 'Oyunda bir kez, güvendiğin birine silah verirsin. O kişi gündüz sırası gelince silahı kullanabilir.' },
+  konstantin: { team: 'city',  name: 'Konstantin',     icon: '🕯️', desc: 'Oyunda bir kez, çıkan birini gece geri getirirsin. Sabah kendi rolüyle döner.' },
   terorist:   { team: 'mafia', name: 'Terörist',       icon: '💣', desc: 'Gündüz oylamayla asılırsan, çıkarken birini de yanında götürürsün.' },
   mafya:      { team: 'mafia', name: 'Mafya',          icon: '🕶️', desc: 'Özel yeteneğin yok. Mafya takımındasın: gece arkadaşlarınla konuş, gündüz kimseye belli etme.' },
   pehlivan:   { team: 'city',  name: 'Pehlivan',       icon: '💪', desc: 'İki canın var: mafya seni iki kez öldürmeye çalışsa da ölmezsin, üçüncüde ölürsün.' },
@@ -17,8 +18,11 @@ const ROLES = {
   vatandas:   { team: 'city',  name: 'Vatandaş',       icon: '🙂', desc: 'Özel yeteneğin yok. Dinle, konuş, doğru kişiye oy ver: masumlar seninle kazanır.' },
 };
 
-const NINE = ['baba', 'matador', 'kotudoktor', 'doktor', 'nisanci', 'buyucu', 'gozcu', 'susturucu', 'silahci'];
-const TWELVE = [...NINE, 'terorist', 'pehlivan', 'vatandas'];
+const CORE = ['baba', 'matador', 'kotudoktor', 'doktor', 'nisanci', 'buyucu', 'gozcu', 'susturucu', 'silahci'];
+// 9 has no Vatandaş, so Konstantin takes Susturucu's seat. 12 and 16 still have Susturucu.
+// 12's only Vatandaş becomes Konstantin. 16 had three Vatandaş; one is Konstantin, two stay.
+const NINE = CORE.map(r => (r === 'susturucu' ? 'konstantin' : r));
+const TWELVE = [...CORE, 'terorist', 'pehlivan', 'konstantin'];
 const SETUPS = { 9: NINE, 12: TWELVE, 16: [...TWELVE, 'mafya', 'fedai', 'vatandas', 'vatandas'] };
 
 function shuffle(arr, rng = Math.random) {
@@ -35,7 +39,7 @@ function createGame(players, rng = Math.random) {
   const roles = shuffle(SETUPS[players.length], rng);
   const mafiaCount = roles.filter(r => ROLES[r].team === 'mafia').length;
   return {
-    players: players.map((p, i) => ({ id: p.id, name: p.name, characterId: p.characterId || null, seat: i, role: roles[i], team: ROLES[roles[i]].team, alive: true, silenced: false, hasGun: false, armor: roles[i] === 'pehlivan' ? 2 : roles[i] === 'nisanci' ? 1 : 0 })),
+    players: players.map((p, i) => ({ id: p.id, name: p.name, characterId: p.characterId || null, seat: i, role: roles[i], team: ROLES[roles[i]].team, alive: true, silenced: false, hasGun: false, broughtBack: false, armor: roles[i] === 'pehlivan' ? 2 : roles[i] === 'nisanci' ? 1 : 0 })),
     night: 0,
     shieldUsed: false,
     shotsLeft: mafiaCount - 1,
@@ -43,6 +47,7 @@ function createGame(players, rng = Math.random) {
     doctorHistory: [],
     matadorLast: null,
     reviveUsed: false,
+    konstantinUsed: false,
     gunGiven: false,
     gunUsed: false,
     guessesLeft: players.length >= 16 ? 2 : 1,
@@ -86,8 +91,13 @@ function nightOptions(g, playerId) {
     }
     case 'nisanci': if (g.shotsLeft > 0) opts.push({ type: 'shot', label: `Kimi vuruyorsun? (${g.shotsLeft} kurşun kaldı)`, targets: ids(others) }); break;
     case 'buyucu': {
-      const dead = g.players.filter(p => !p.alive);
+      const dead = g.players.filter(p => !p.alive && !p.broughtBack);
       if (!g.reviveUsed && dead.length) opts.push({ type: 'revive', label: 'Kimi geri getiriyorsun? (bir kez)', targets: ids(dead) });
+      break;
+    }
+    case 'konstantin': {
+      const dead = g.players.filter(p => !p.alive && !p.broughtBack);
+      if (!g.konstantinUsed && dead.length) opts.push({ type: 'return', label: 'Çıkanlardan kimi geri getiriyorsun? (bir kez)', targets: ids(dead) });
       break;
     }
     case 'gozcu': opts.push({ type: 'query', label: 'Kimi soruyorsun?', targets: ids(others) }); break;
@@ -107,8 +117,8 @@ function validAction(g, playerId, type, target, role) {
   return type === 'guess' ? { target, role } : { target };
 }
 
-// actions: { kill, guess:{target,role}, block, badSave, save, shot, revive, query, silence, gun } (player ids or null)
-// Mutates g. Returns { died: [ids], revived: {id, mafia} | null, privateMsgs: [{to, text}] }.
+// actions: { kill, guess:{target,role}, block, badSave, save, shot, revive, return, query, silence, gun } (player ids or null)
+// Mutates g. Returns { died: [ids], revived: {id, mafia}|null, returned: {id}|null, privateMsgs: [{to, text}] }.
 function resolveNight(g, actions) {
   const a = actions;
   const msgs = [];
@@ -150,9 +160,25 @@ function resolveNight(g, actions) {
   }
 
   let revived = null;
-  if (a.revive && !actorBlocked('buyucu') && !g.reviveUsed && !byId(g, a.revive).alive) {
-    g.reviveUsed = true;
-    revived = { id: a.revive, mafia: byId(g, a.revive).team === 'mafia' };
+  if (a.revive && !actorBlocked('buyucu') && !g.reviveUsed) {
+    const t = byId(g, a.revive);
+    if (t && !t.alive && !t.broughtBack) {
+      g.reviveUsed = true;
+      t.broughtBack = true;
+      revived = { id: t.id, mafia: t.team === 'mafia' };
+    }
+  }
+
+  // Dying the same night does not cancel this: the kill is applied after the action.
+  // Matador block cancels it and does not spend the charge. A brought-back player stays ineligible.
+  let returned = null;
+  if (a.return && !actorBlocked('konstantin') && !g.konstantinUsed) {
+    const t = byId(g, a.return);
+    if (t && !t.alive && !t.broughtBack) {
+      g.konstantinUsed = true;
+      t.broughtBack = true;
+      returned = { id: t.id };
+    }
   }
 
   const gozcu = roleHolder(g, 'gozcu');
@@ -172,8 +198,22 @@ function resolveNight(g, actions) {
 
   died.forEach(id => { byId(g, id).alive = false; });
   if (revived) byId(g, revived.id).alive = true;
+  if (returned) byId(g, returned.id).alive = true;
   if (died.size) g.deadSeen = true;
-  return { died: [...died], revived, privateMsgs: msgs, deadNames: [...died].map(name) };
+  return { died: [...died], revived, returned, privateMsgs: msgs, deadNames: [...died].map(name) };
+}
+
+// Morning line for a resolved night. Names who left and who came back; does not reveal Konstantin's target team.
+function nightAnnouncement(r, nameOf) {
+  let text = r.died.length ? `Günaydın! Bu gece ${r.deadNames.join(', ')} oyundan çıktı.` : 'Günaydın! Bu gece kimse ölmedi.';
+  if (r.revived) text += r.revived.mafia ? ` Büyücü bir MAFYAYI geri getirdi: ${nameOf(r.revived.id)}!` : ` Büyücü ${nameOf(r.revived.id)} oyuncusunu geri getirdi.`;
+  if (r.returned) text += ` ${nameOf(r.returned.id)} oyuna geri döndü.`;
+  return text;
+}
+
+// Eliminated players learn nothing about roles while Konstantin can still bring someone back.
+function konstantinVeil(g) {
+  return !!(g && !g.konstantinUsed && g.players.some(p => p.role === 'konstantin' && p.alive));
 }
 
 // votes: Map/obj voterId -> array of target ids. Returns ids that reached the needed count.
@@ -235,4 +275,4 @@ function deadCounts(g) {
   return { city: dead.filter(p => p.team === 'city').length, mafia: dead.filter(p => p.team === 'mafia').length };
 }
 
-module.exports = { ROLES, SETUPS, createGame, nightOptions, validAction, resolveNight, tally, useGun, fedaiStrike, speechOrder, terroristRevenge, winner, needed, mafiaLeader, deadCounts, byId, alive, shuffle };
+module.exports = { ROLES, SETUPS, createGame, nightOptions, validAction, resolveNight, nightAnnouncement, konstantinVeil, tally, useGun, fedaiStrike, speechOrder, terroristRevenge, winner, needed, mafiaLeader, deadCounts, byId, alive, shuffle };
