@@ -119,7 +119,6 @@ function updatePreview() {
   $('charHeroName').textContent = c.name;
   $('charHeroDesc').textContent = desc;
   $('charHeroFallback').textContent = initial;
-  if (!matchMedia('(min-width: 901px)').matches) return;
   const hero = stateFiles(c, 'default')['512'] || c.images?.['512'] || thumb;
   const heroImg = $('charHeroImg');
   if (hero && heroImg.getAttribute('src') !== hero) { heroImg.src = hero; bindCharacterImage(heroImg); }
@@ -334,6 +333,8 @@ function render() {
   renderRole(s);
   renderAction(s);
   renderFeeds(s);
+  if (document.body.classList.contains('scene-on')) Scene.relayout?.();
+  else layoutSeats();
   cinematic(s);
   voice.update(s);
   tick();
@@ -422,20 +423,23 @@ function renderSeats(s) {
 // Lobby seats sit on the scene plate: a ring on a wide screen, a grid on a phone.
 let layoutLock = false;
 function lobbyPhone() {
-  return matchMedia('(max-width: 800px)').matches || innerHeight <= 500;
+  return matchMedia('(max-width: 800px), (max-height: 560px)').matches;
 }
 function lobbySafe() {
-  const W = innerWidth, H = innerHeight;
-  if (lobbyPhone()) {
-    const top = Math.min(148, Math.round(H * 0.18));
-    const bottom = Math.min(236, Math.round(H * 0.30));
-    return { x: 8, y: top, w: Math.max(140, W - 16), h: Math.max(200, H - top - bottom), phone: true };
-  }
-  const left = Math.min(380, Math.round(W * 0.2));
-  const right = Math.min(380, Math.round(W * 0.2));
+  const W = document.documentElement.clientWidth;
+  const H = document.documentElement.clientHeight;
+  const free = window.Scene && Scene.freeRect ? Scene.freeRect() : null;
+  if (lobbyPhone() && free) return { x: free.x, y: free.y, w: free.w, h: free.h, phone: true };
+  let left = Math.min(380, Math.round(W * 0.18));
+  let right = Math.min(380, Math.round(W * 0.18));
   const top = 108;
-  const bottom = Math.min(270, Math.round(H * 0.26));
-  return { x: left, y: top, w: Math.max(280, W - left - right), h: Math.max(280, H - top - bottom), phone: false };
+  let bottom = Math.min(240, Math.round(H * 0.22));
+  if (W <= 1280) {
+    left = Math.max(left, Math.round(W * 0.24));
+    right = Math.max(right, Math.round(W * 0.3));
+    bottom = Math.max(bottom, Math.round(H * 0.3));
+  }
+  return { x: left, y: top, w: Math.max(280, W - left - right), h: Math.max(220, H - top - bottom), phone: false };
 }
 function placeKahin(footX, footY, h) {
   const el = $('lobbyKahin');
@@ -475,7 +479,9 @@ function seatsHit(seats) {
   for (let i = 0; i < rects.length; i++) {
     const a = rects[i];
     if (a.width < 2) continue;
-    if (a.left < 1 || a.top < 1 || a.right > innerWidth - 1 || a.bottom > innerHeight - 1) return true;
+    const W = document.documentElement.clientWidth;
+    const H = document.documentElement.clientHeight;
+    if (a.left < 1 || a.top < 1 || a.right > W - 1 || a.bottom > H - 1) return true;
     if (kahin && rectsOverlap(a, kahin)) return true;
     if (blocks.some(b => rectsOverlap(a, b))) return true;
     for (let j = i + 1; j < rects.length; j++) if (rectsOverlap(a, rects[j])) return true;
@@ -517,8 +523,9 @@ function layoutSeats() {
       for (const seat of seats) seat.style.left = seat.style.top = '';
       return;
     }
-    stage.style.height = innerHeight + 'px';
-    stage.style.minHeight = innerHeight + 'px';
+    const viewH = document.documentElement.clientHeight;
+    stage.style.height = viewH + 'px';
+    stage.style.minHeight = viewH + 'px';
     if (lobbyPhone()) layoutLobbyGrid(stage, seats);
     else layoutLobbyRing(stage, seats);
   } finally {
@@ -551,29 +558,34 @@ function layoutLobbyRing(stage, seats) {
 function layoutLobbyGrid(stage, seats) {
   const box = lobbySafe();
   const n = seats.length;
-  const cols = n <= 1 ? 1 : n <= 4 ? 2 : 4;
+  const wide = box.w > box.h * 1.35;
+  const cols = n <= 1 ? 1 : n <= 4 ? Math.min(2, n) : Math.min(n, wide ? 8 : 4);
   const rows = Math.max(1, Math.ceil(n / cols));
-  let portrait = n >= 16 ? 40 : 48;
-  let kahinH = n >= 16 ? Math.min(118, box.h * 0.24) : n >= 8 ? Math.min(156, box.h * 0.3) : Math.min(210, box.h * 0.4);
+  const cellW = box.w / cols;
+  const cellH = Math.max(36, (box.h * (n >= 8 ? 0.72 : 0.62)) / rows);
+  let portrait = Math.max(28, Math.min(56, Math.floor(cellW - 12), Math.floor(cellH - 26)));
+  let kahinH = Math.min(box.h * (wide ? 0.28 : 0.36), n >= 16 ? 96 : n >= 8 ? 140 : 200);
   const place = () => {
     const gridTop = box.y + kahinH + 8;
     const gridH = Math.max(portrait + 30, box.y + box.h - gridTop);
     const cellW = box.w / cols;
     const cellH = gridH / rows;
     stage.style.setProperty('--portrait', portrait + 'px');
-    stage.style.setProperty('--plate-w', Math.max(72, Math.floor(cellW - 8)) + 'px');
+    stage.style.setProperty('--plate-w', Math.max(48, Math.floor(cellW - 6)) + 'px');
     placeKahin(box.x + box.w / 2, box.y + kahinH * 0.97, kahinH);
     seats.forEach((seat, i) => {
       const c = i % cols;
       const r = Math.floor(i / cols);
+      const block = portrait + 26;
+      const slot = Math.max(block, cellH);
       seat.style.left = (box.x + cellW * (c + 0.5)) + 'px';
-      seat.style.top = (gridTop + cellH * r + Math.min(cellH * 0.42, portrait / 2 + 6)) + 'px';
+      seat.style.top = (gridTop + slot * r + block / 2) + 'px';
     });
   };
   place();
-  for (let attempt = 0; attempt < 5 && seats.length && seatsHit(seats); attempt++) {
-    portrait = Math.max(32, portrait - 4);
-    kahinH = Math.max(84, kahinH - 14);
+  for (let attempt = 0; attempt < 8 && seats.length && seatsHit(seats); attempt++) {
+    portrait = Math.max(22, portrait - 3);
+    kahinH = Math.max(40, kahinH - 12);
     place();
   }
 }
