@@ -154,7 +154,43 @@
     if (!offset) offset = performance.now();
     return (performance.now() - offset) / 1000;
   }
-  const isPhone = () => matchMedia('(max-width: 800px)').matches;
+  // Portrait phones use the phone ring. Short landscape keeps the desktop ring, scaled into the free stage.
+  const isPhone = () => matchMedia('(max-width: 800px) and (min-height: 561px)').matches;
+  const stageTight = () => matchMedia('(max-width: 800px), (max-height: 560px)').matches;
+  function shownBox(el) {
+    if (!el || el.hidden || el.classList.contains('hidden')) return null;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 12 && r.height > 12 ? r : null;
+  }
+  function freeRect() {
+    const W = document.documentElement.clientWidth;
+    const H = document.documentElement.clientHeight;
+    const inset = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+    let top = Math.max(4, inset('--sat'));
+    let bottom = H - Math.max(4, inset('--sab'));
+    let left = Math.max(4, inset('--sal'));
+    let right = W - Math.max(4, inset('--sar'));
+    if (!stageTight()) return { x: 0, y: 0, w: W, h: H };
+    // Full-width bars move the stage. Corner panels only shorten it, so a side card cannot squeeze the ring to a slit.
+    for (const sel of ['.hud', '#historyPanel', '#roleCard', '.scene-narr', '#action', '#logPanel', '#mafiaPanel']) {
+      const b = shownBox(document.querySelector(sel));
+      if (!b) continue;
+      const midY = (b.top + b.bottom) / 2;
+      if ((b.right - b.left) > W * 0.72) {
+        if (midY < H / 2) top = Math.max(top, b.bottom + 8);
+        else bottom = Math.min(bottom, b.top - 8);
+      } else if (midY > H * 0.5) bottom = Math.min(bottom, Math.max(b.top - 8, H * 0.58));
+    }
+    const minH = Math.min(H - 8, Math.max(96, H * 0.26));
+    if (bottom - top < minH) {
+      const mid = H / 2;
+      top = mid - minH / 2;
+      bottom = mid + minH / 2;
+    }
+    return { x: left, y: top, w: Math.max(80, right - left), h: Math.max(80, bottom - top) };
+  }
   const charDef = id => manifest.players[resolveCharacterId(id)] || manifest.players.goz;
   const fileFor = (files, h) => (isPhone() || h <= 300) ? files.small : files.full;
 
@@ -277,15 +313,18 @@
     preload(bg.night);
     preload(bg.day);
     const meIndex = Math.max(0, s.players.findIndex(p => p.id === s.myId));
+    const box = freeRect();
     const lay = layoutSeats(manifest, {
       scene: sceneId, layout: layoutName, n: s.players.length,
-      width: innerWidth, height: innerHeight, meIndex,
+      width: box.w, height: box.h, meIndex,
     });
+    lay.ox = box.x;
+    lay.oy = box.y;
     s.players.forEach((row, index) => {
       const seat = lay.seats.find(se => se.playerIndex === index);
-      P.push(createPlayer(row, index, seat));
+      P.push(createPlayer(row, index, seat && { ...seat, x: seat.x + lay.ox, y: seat.y + lay.oy }));
     });
-    createGod(lay.god);
+    createGod({ ...lay.god, x: lay.god.x + lay.ox, y: lay.god.y + lay.oy });
     layout(s);
     const seen = new Set();
     for (const p of P) {
@@ -376,16 +415,17 @@
   function layout(s) {
     const layoutName = isPhone() ? 'phone' : 'desktop';
     const meIndex = Math.max(0, s.players.findIndex(p => p.id === s.myId));
+    const box = freeRect();
     const lay = layoutSeats(manifest, {
       scene: sceneOf(s), layout: layoutName, n: s.players.length,
-      width: innerWidth, height: innerHeight, meIndex,
+      width: box.w, height: box.h, meIndex,
     });
     for (const p of P) {
       const seat = lay.seats.find(se => se.playerIndex === p.index);
-      if (seat) placePlayer(p, seat);
+      if (seat) placePlayer(p, { ...seat, x: seat.x + box.x, y: seat.y + box.y });
     }
-    placeGod(lay.god);
-    $('sceneStage').style.transformOrigin = `${lay.god.x}px ${lay.god.y}px`;
+    placeGod({ ...lay.god, x: lay.god.x + box.x, y: lay.god.y + box.y });
+    $('sceneStage').style.transformOrigin = `${lay.god.x + box.x}px ${lay.god.y + box.y}px`;
     placeFlags();
   }
 
@@ -883,6 +923,7 @@
 
   document.fonts?.ready.then(() => { if (current && shown) placeFlags(); });
 
-  root.Scene = { load, whenReady, wanted, sync, hide, preloadLobby, lobbyPlate, layoutSeats, resolveCharacterId, resolveSceneId, resolveFlagSkin };
+  function relayout() { if (current && shown) layout(current); }
+  root.Scene = { load, whenReady, wanted, sync, hide, preloadLobby, lobbyPlate, layoutSeats, resolveCharacterId, resolveSceneId, resolveFlagSkin, freeRect, relayout };
   load();
 })(typeof window !== 'undefined' ? window : globalThis);
