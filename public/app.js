@@ -685,7 +685,7 @@ function renderAction(s) {
         html = `<p class="big">🎤 Sıra sende!</p><p class="soft">Konuş, herkes seni duyuyor.</p>`;
         if (s.challenge?.status === 'pending') html += `<div class="callout"><b>${esc(nameOf(s.challenge.from))}</b> senden sonra 30 saniye ek konuşma istiyor.<div class="btns"><button class="btn-ok btn-sm" id="chYes">KABUL ET</button><button class="btn-ghost btn-sm" id="chNo">REDDET</button></div></div>`;
         if (s.canShoot) html += shooting
-          ? `<div class="callout"><b>🔫 Kimi vuruyorsun?</b><p class="soft">Mafyaysa çıkar; iyiyse kimse çıkmaz. İki durumda da hemen gece olur.</p>${targetButtons(s.players.filter(p => p.alive && p.id !== s.myId).map(p => p.id), null, true)}<div class="btns"><button class="btn-ghost btn-sm" id="noShoot">VAZGEÇ</button></div></div>`
+          ? `<div class="callout"><b>🔫 Kimi vuruyorsun?</b><p class="soft">Mafyaysa çıkar; masumsa kimse çıkmaz. İki durumda da oylama olmaz, gece olur.</p>${targetButtons(s.players.filter(p => p.alive && p.id !== s.myId).map(p => p.id), null, true)}<div class="btns"><button class="btn-ghost btn-sm" id="noShoot">VAZGEÇ</button></div></div>`
           : '<div class="btns"><button class="btn-danger" id="shoot">🔫 SİLAHI KULLAN</button></div>';
         html += '<div class="btns"><button class="btn-gold" id="endSpeech">KONUŞMAMI BİTİR ✔</button></div>';
       } else {
