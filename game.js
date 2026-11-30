@@ -51,6 +51,7 @@ function createGame(players, rng = Math.random) {
     gunGiven: false,
     gunUsed: false,
     guessesLeft: players.length >= 16 ? 2 : 1,
+    reportsLeft: reportQuota(players.length),
     fedaiUsed: false,
     deadSeen: false,
   };
@@ -275,4 +276,36 @@ function deadCounts(g) {
   return { city: dead.filter(p => p.team === 'city').length, mafia: dead.filter(p => p.team === 'mafia').length };
 }
 
-module.exports = { ROLES, SETUPS, createGame, nightOptions, validAction, resolveNight, nightAnnouncement, konstantinVeil, tally, useGun, fedaiStrike, speechOrder, terroristRevenge, winner, needed, mafiaLeader, deadCounts, byId, alive, shuffle };
+// Morning reports for the whole game, from the starting table size.
+function reportQuota(playerCount) {
+  return { 9: 2, 12: 3, 16: 4 }[playerCount] || 0;
+}
+
+// Strict majority of whoever is alive now: more than half. 9 alive needs 5.
+function reportNeeded(aliveCount) {
+  return Math.floor(aliveCount / 2) + 1;
+}
+
+function reportTally(g, votes) {
+  const living = alive(g);
+  let yes = 0;
+  let ballots = 0;
+  for (const p of living) {
+    const v = votes?.[p.id];
+    if (v === true) yes++;
+    if (v === true || v === false) ballots++;
+  }
+  const need = reportNeeded(living.length);
+  return { yes, need, living: living.length, ballots, passed: living.length > 0 && yes >= need };
+}
+
+// A failed vote leaves reportsLeft unchanged. The payload is the two counts only.
+function applyReport(g, votes) {
+  const tally = reportTally(g, votes);
+  if (!tally.passed || !(g.reportsLeft > 0)) return { passed: false, counts: null, reportsLeft: g.reportsLeft, tally };
+  g.reportsLeft--;
+  const c = deadCounts(g);
+  return { passed: true, counts: { city: c.city, mafia: c.mafia }, reportsLeft: g.reportsLeft, tally };
+}
+
+module.exports = { ROLES, SETUPS, createGame, nightOptions, validAction, resolveNight, nightAnnouncement, konstantinVeil, tally, useGun, fedaiStrike, speechOrder, terroristRevenge, winner, needed, mafiaLeader, deadCounts, reportQuota, reportNeeded, reportTally, applyReport, byId, alive, shuffle };

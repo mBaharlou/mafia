@@ -684,10 +684,15 @@ function renderAction(s) {
         ? `<p class="big">💣 Kimi yanında götürüyorsun?</p><p class="soft">Oylamayla çıktın ama son hamle senin. Seçtiğin kişi de oyundan çıkar.</p>${targetButtons(s.revengeTargets, null, true).replaceAll('data-t=', 'data-r=')}`
         : '<p class="big">💣 Terörist son hamlesini yapıyor…</p><p class="soft">Yanında kimi götüreceğini seçiyor.</p>';
       break;
-    case 'poll':
-      html = '<p class="big">❓ Dışarıdakiler</p><p class="soft">Çıkanların kaçı masum, kaçı mafya öğrenmek ister misin? (Kim olduğu söylenmez.)</p>';
-      if (alive) html += `<div class="btns"><button class="${s.poll.mine === true ? 'btn-gold' : 'btn-ghost'}" id="pollYes">EVET</button><button class="${s.poll.mine === false ? 'btn-gold' : 'btn-ghost'}" id="pollNo">HAYIR</button></div>`;
+    case 'poll': {
+      const poll = s.poll || {};
+      html = `<p class="big">❓ Sabah raporu</p>
+        <p class="soft">Dışarıda kaç masum, kaç mafya var? Sadece sayı söylenir; isim ve rol yok.</p>
+        <p class="soft">Gereken evet: <b>${poll.need}</b> / ${poll.living} yaşayan · Şu an <b>${poll.yes || 0}</b> evet · Kalan rapor: <b>${s.reportsLeft}</b></p>`;
+      if (alive) html += `<div class="btns"><button class="${poll.mine === true ? 'btn-gold' : 'btn-ghost'}" id="pollYes">EVET</button><button class="${poll.mine === false ? 'btn-gold' : 'btn-ghost'}" id="pollNo">HAYIR</button></div>`;
+      else html += '<p class="soft">Çıkanlar bu oyu kullanamaz.</p>';
       break;
+    }
     case 'night': {
       const opts = s.options || [];
       if (!opts.length) html = me?.team === 'mafia' && alive
@@ -717,6 +722,7 @@ function renderAction(s) {
     ? `<div class="callout"><b>🧨 Kimi yanında götürüyorsun?</b><p class="soft">Sen ve seçtiğin kişi oyundan çıkarsınız, sonra hemen gece olur.</p>${targetButtons(s.players.filter(p => p.alive && p.id !== s.myId).map(p => p.id), null, true).replaceAll('data-t=', 'data-f=')}<div class="btns"><button class="btn-ghost btn-sm" id="noFedai">VAZGEÇ</button></div></div>`
     : '<div class="btns"><button class="btn-danger" id="fedai">🧨 KENDİNİ FEDA ET</button></div>';
   if (s.deadReveal) html += `<p class="soft" style="margin-top:10px">Dışarıda: <b class="c-city">${s.deadReveal.city} masum</b>, <b class="c-mafia">${s.deadReveal.mafia} mafya</b>.</p>`;
+  if (s.reportsLeft != null && s.phase !== 'poll' && s.phase !== 'lobby' && s.phase !== 'starting' && s.phase !== 'over') html += `<p class="soft" style="margin-top:10px">Sabah raporu: <b>${s.reportsLeft}</b> hak kaldı.</p>`;
   $('action').innerHTML = deadNote + html;
   wireAction(s);
 }

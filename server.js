@@ -356,6 +356,7 @@ class Room {
     this.mafiaChat = [];
     this.winner = null;
     this.deadReveal = null;
+    this.pollOpen = false;
     this.speaker = null;
     this.narrator = '';
     // Rematch picks a new scene for the next lobby and the game after it. start() does not.
@@ -513,17 +514,26 @@ class Room {
   afterMorning() {
     const w = G.winner(this.g, false);
     if (w) return this.end(w);
-    if (!this.g.players.some(p => !p.alive)) return this.startSpeeches(false);
+    // One report vote per morning, and only when someone is out and a use remains.
+    if (!this.g.players.some(p => !p.alive) || !(this.g.reportsLeft > 0)) return this.startSpeeches(false);
     this.poll = {};
-    this.set('poll', SECS.poll, () => {
-      const yes = Object.entries(this.poll).filter(([id, v]) => v && G.byId(this.g, id).alive).length;
-      if (yes > G.alive(this.g).length / 2) {
-        const c = G.deadCounts(this.g);
-        this.deadReveal = c;
-        this.say(`Dışarıda: ${c.city} masum, ${c.mafia} mafya.`);
-      } else this.say('Çoğunluk istemedi, dışarıdakiler gizli kaldı.');
-      this.startSpeeches(false);
-    }, 'Dışarıdakilerin kaç tanesinin masum, kaç tanesinin mafya olduğunu öğrenmek ister misiniz?');
+    this.pollOpen = true;
+    const need = G.reportNeeded(G.alive(this.g).length);
+    this.set('poll', SECS.poll, () => this.finishReport(),
+      `Sabah raporu: dışarıda kaç masum, kaç mafya var? Evet gerekir: ${need}. Kalan rapor: ${this.g.reportsLeft}. İsim söylenmez.`);
+  }
+
+  // Closes the morning vote. Majority, every living ballot, or the timer — whichever comes first.
+  finishReport() {
+    if (this.phase !== 'poll' || !this.pollOpen) return;
+    this.pollOpen = false;
+    clearTimeout(this.timer);
+    const r = G.applyReport(this.g, this.poll);
+    if (r.passed) {
+      this.deadReveal = r.counts;
+      this.say(`Dışarıda: ${r.counts.city} masum, ${r.counts.mafia} mafya. Kalan rapor: ${r.reportsLeft}.`);
+    } else this.say(`Çoğunluk olmadı. Rapor açılmadı, hak duruyor (${this.g.reportsLeft}).`);
+    this.startSpeeches(false);
   }
 
   end(w) {
@@ -582,9 +592,14 @@ class Room {
           break;
         }
         return;
-      case 'poll':
-        if (this.phase === 'poll' && me?.alive && typeof data.yes === 'boolean') { this.poll[p.id] = data.yes; break; }
-        return;
+      case 'poll': {
+        if (this.phase !== 'poll' || !this.pollOpen || !me?.alive || typeof data.yes !== 'boolean') return;
+        this.poll[p.id] = data.yes;
+        const t = G.reportTally(g, this.poll);
+        const living = G.alive(g).length;
+        if (t.passed || t.ballots >= living) return this.finishReport();
+        break;
+      }
       case 'action': {
         if (this.phase !== 'night' || typeof data.type !== 'string') return;
         const a = G.validAction(g, p.id, data.type, data.target ?? null, data.role);
@@ -660,7 +675,7 @@ class Room {
       }),
       audio: this.audioFor(p.id),
       winner: this.winner,
-      deadReveal: this.deadReveal,
+      deadReveal: this.deadReveal ? { city: this.deadReveal.city, mafia: this.deadReveal.mafia } : null,
       roles: G.ROLES,
     };
     if (!g || !me) return v;
@@ -680,7 +695,11 @@ class Room {
       const t = G.tally(g, this.votes, this.candidates);
       v.vote = { candidates: this.candidates, counts: t.count, need: t.need, mine: this.votes[p.id] || [] };
     }
-    if (this.phase === 'poll') v.poll = { mine: this.poll[p.id] };
+    v.reportsLeft = g.reportsLeft;
+    if (this.phase === 'poll') {
+      const t = G.reportTally(g, this.poll);
+      v.poll = { mine: this.poll[p.id], yes: t.yes, need: t.need, living: t.living, left: g.reportsLeft };
+    }
     v.canFedai = !!(me?.alive && me.role === 'fedai' && !g.fedaiUsed && DAY_PHASES.includes(this.phase));
     if (this.phase === 'revenge' && this.revengeBy === p.id) v.revengeTargets = G.alive(g).map(x => x.id);
     if (this.phase === 'night') {

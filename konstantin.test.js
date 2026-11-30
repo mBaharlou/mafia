@@ -151,6 +151,60 @@ test('veil is up only while Konstantin is alive and has not used the power', () 
   assert.equal(G.konstantinVeil(g), false);
 });
 
+test('morning report: majority, uses per table, a miss spends nothing', () => {
+  assert.deepStrictEqual([9, 12, 16].map(G.reportQuota), [2, 3, 4]);
+  for (const [n, quota] of [[9, 2], [12, 3], [16, 4]]) {
+    const dealt = G.createGame(Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i })), () => 0);
+    assert.equal(dealt.reportsLeft, quota, n + ' reports');
+  }
+
+  const g = table(['baba', 'matador', 'kotudoktor', 'doktor', 'nisanci', 'buyucu', 'gozcu', 'konstantin', 'silahci']);
+  g.reportsLeft = G.reportQuota(9);
+  const yes = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => ['p' + i, true]));
+  assert.equal(G.reportNeeded(9), 5);
+  let miss = G.applyReport(g, yes(4));
+  assert.equal(miss.passed, false);
+  assert.equal(miss.counts, null);
+  assert.equal(g.reportsLeft, 2);
+  const hit = G.applyReport(g, yes(5));
+  assert.equal(hit.passed, true);
+  assert.equal(g.reportsLeft, 1);
+  assert.deepStrictEqual(hit.counts, { city: 0, mafia: 0 });
+  assert.deepStrictEqual(Object.keys(hit.counts).sort(), ['city', 'mafia']);
+
+  // Two deaths: 7 alive, so the bar is 4, and a dead player's yes does not count.
+  g.reportsLeft = 2;
+  g.players[7].alive = false;
+  g.players[8].alive = false;
+  const short = { p7: true, p8: true, p0: true, p1: true, p2: true };
+  const again = G.reportTally(g, short);
+  assert.equal(again.living, 7);
+  assert.equal(again.need, 4);
+  assert.equal(again.yes, 3);
+  assert.equal(again.passed, false);
+  assert.equal(G.applyReport(g, short).passed, false);
+  assert.equal(g.reportsLeft, 2);
+  short.p3 = true;
+  assert.equal(G.reportTally(g, short).passed, true);
+});
+
+test('morning report counts a revived player as alive and names nobody', () => {
+  const g = table(['konstantin', 'baba', 'gozcu', 'doktor']);
+  g.reportsLeft = 2;
+  g.players[1].alive = false;
+  g.players[2].alive = false;
+  assert.deepStrictEqual(G.deadCounts(g), { city: 1, mafia: 1 });
+  G.resolveNight(g, { return: 'p2' });
+  assert.equal(g.players[2].alive, true);
+  assert.equal(g.players[2].role, 'gozcu');
+  const r = G.applyReport(g, { p0: true, p2: true });
+  assert.equal(r.passed, true);
+  assert.deepStrictEqual(r.counts, { city: 0, mafia: 1 });
+  assert.equal(JSON.stringify(r.counts).includes('P'), false);
+  assert.equal(JSON.stringify(r.counts).includes('gozcu'), false);
+  assert.equal(g.reportsLeft, 1);
+});
+
 test('server payloads hide roles from eliminated players until the veil lifts', { timeout: 30_000 }, async () => {
   const { server, rooms, resetForTests } = require('./server');
   const { io: connect } = require('socket.io-client');
@@ -265,6 +319,42 @@ test('server payloads hide roles from eliminated players until the veil lifts', 
     assert.ok(dead.box.state.players.every(p => p.role === roles[p.id]));
     assert.equal(dead.box.state.me.role, deadPlayer.role);
     assert.equal(town.box.state.players.every(p => p.role === roles[p.id]), true);
+
+    // Morning report on the same table: numbers only, revive drops the city count, 4 of 8 does not pass.
+    for (const p of room.g.players) p.alive = true;
+    const mafiaOut = room.g.players.find(p => p.team === 'mafia');
+    const cityBack = room.g.players.find(p => p.team === 'city');
+    mafiaOut.alive = false;
+    cityBack.alive = false;
+    cityBack.alive = true;
+    room.g.reportsLeft = 2;
+    room.startSeat = 0;
+    room.deadReveal = null;
+    room.poll = {};
+    room.pollOpen = true;
+    room.phase = 'poll';
+    const livingSeats = room.g.players.filter(p => p.alive).map(p => room.players.find(s => s.id === p.id));
+    assert.equal(livingSeats.length, 8);
+    for (const s of livingSeats.slice(0, 4)) room.handle(s, 'poll', { yes: true });
+    assert.equal(room.phase, 'poll');
+    assert.equal(room.g.reportsLeft, 2);
+    assert.equal(room.deadReveal, null);
+    const deadSeat = room.players.find(s => s.id === mafiaOut.id);
+    room.handle(deadSeat, 'poll', { yes: true });
+    assert.notEqual(room.poll[mafiaOut.id], true);
+    assert.equal(room.g.reportsLeft, 2);
+    room.handle(livingSeats[4], 'poll', { yes: true });
+    assert.equal(room.g.reportsLeft, 1);
+    assert.deepStrictEqual(room.deadReveal, { city: 0, mafia: 1 });
+    await waitFor(() => dead.box.state.reportsLeft === 1 && dead.box.state.deadReveal && dead.box.state.deadReveal.mafia === 1);
+    const reveal = dead.box.state.deadReveal;
+    assert.deepStrictEqual(Object.keys(reveal).sort(), ['city', 'mafia']);
+    assert.equal(reveal.city, 0);
+    assert.equal(reveal.mafia, 1);
+    const blob = JSON.stringify(reveal);
+    assert.equal(blob.includes(mafiaOut.name), false);
+    assert.equal(blob.includes(mafiaOut.role), false);
+    assert.equal(blob.includes(cityBack.name), false);
   } finally {
     for (const c of clients) c.close();
     resetForTests();
