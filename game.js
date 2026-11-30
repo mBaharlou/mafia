@@ -124,6 +124,9 @@ function resolveNight(g, actions) {
   const a = actions;
   const msgs = [];
   const name = id => byId(g, id).name;
+  // Mafia act first: the Matador block is fixed here, and every later power checks it.
+  // Deaths are applied after those powers, so a player killed tonight still acts unless blocked.
+  // A blocked one-shot charge is not spent. Players choose together; this order is server-only.
   const blockedId = a.block || null;
   const actorBlocked = role => {
     const p = roleHolder(g, role);

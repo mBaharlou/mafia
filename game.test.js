@@ -169,3 +169,103 @@ test('first night has no actions; leader passes to next mafia', () => {
   G.byId(g, 'p0').alive = false;
   assert.equal(G.nightOptions(g, 'p1')[0].type, 'kill');
 });
+
+test('gun kills a mafia and spares a masum, once', () => {
+  const g = fresh();
+  G.byId(g, 'p8').hasGun = true;
+  assert.deepStrictEqual(G.useGun(g, 'p8', 'p1'), { mafia: true, name: 'P1' });
+  assert.equal(isAlive(g, 'p1'), false);
+  assert.equal(g.gunUsed, true);
+  G.byId(g, 'p8').hasGun = true;
+  assert.equal(G.useGun(g, 'p8', 'p3'), null);
+
+  const h = fresh();
+  G.byId(h, 'p6').hasGun = true;
+  assert.deepStrictEqual(G.useGun(h, 'p6', 'p3'), { mafia: false, name: 'P3' });
+  assert.equal(isAlive(h, 'p3'), true);
+  assert.equal(isAlive(h, 'p6'), true);
+  assert.equal(h.gunUsed, true);
+});
+
+const BLOCK_TEXT = 'Matador bu gece yeteneğini kapattı.';
+
+test('matador block cancels each night power and does not spend one-shot charges', () => {
+  let g = fresh();
+  let r = G.resolveNight(g, { block: 'p8', gun: 'p6' });
+  assert.equal(G.byId(g, 'p8').role, 'silahci');
+  assert.equal(g.gunGiven, false);
+  assert.equal(G.byId(g, 'p6').hasGun, false);
+  assert.ok(G.nightOptions(g, 'p8').some(o => o.type === 'gun'));
+  assert.deepStrictEqual(r.privateMsgs, [{ to: 'p8', text: BLOCK_TEXT }]);
+  assert.equal(g.guessesLeft, 1);
+  assert.ok(G.nightOptions(g, 'p0').find(o => o.type === 'guess').roles.includes('silahci'));
+
+  g = fresh();
+  G.byId(g, 'p3').alive = false;
+  r = G.resolveNight(g, { block: 'p7', return: 'p3' });
+  assert.equal(G.byId(g, 'p7').role, 'konstantin');
+  assert.equal(r.returned, null);
+  assert.equal(g.konstantinUsed, false);
+  assert.equal(isAlive(g, 'p3'), false);
+  assert.equal(G.konstantinVeil(g), true);
+  G.resolveNight(g, { return: 'p3' });
+  assert.equal(g.konstantinUsed, true);
+  assert.equal(isAlive(g, 'p3'), true);
+  assert.equal(G.konstantinVeil(g), false);
+
+  g = fresh();
+  G.resolveNight(g, { block: 'p3', kill: 'p6', save: 'p6' });
+  assert.equal(isAlive(g, 'p6'), false);
+  G.resolveNight(g, { block: 'p3', save: 'p3' });
+  assert.equal(g.doctorSelfUsed, false);
+  assert.ok(G.nightOptions(g, 'p3')[0].targets.includes('p3'));
+  G.resolveNight(g, { save: 'p3' });
+  assert.equal(g.doctorSelfUsed, true);
+
+  g = fresh();
+  assert.equal(g.shotsLeft, 2);
+  G.resolveNight(g, { block: 'p4', shot: 'p0' });
+  assert.equal(G.byId(g, 'p4').role, 'nisanci');
+  assert.equal(g.shotsLeft, 2);
+  assert.equal(g.shieldUsed, false);
+  assert.equal(isAlive(g, 'p0'), true);
+  assert.equal(isAlive(g, 'p4'), true);
+  G.resolveNight(g, { shot: 'p1' });
+  assert.equal(g.shotsLeft, 1);
+  assert.equal(isAlive(g, 'p1'), false);
+
+  g = fresh();
+  r = G.resolveNight(g, { block: 'p6', query: 'p1' });
+  assert.equal(G.byId(g, 'p6').role, 'gozcu');
+  assert.deepStrictEqual(r.privateMsgs, [{ to: 'p6', text: BLOCK_TEXT }]);
+  assert.equal(r.privateMsgs.some(m => /MAFYA|İYİ|Gözcü/.test(m.text)), false);
+
+  g = fresh();
+  G.byId(g, 'p7').alive = false;
+  r = G.resolveNight(g, { block: 'p5', revive: 'p7' });
+  assert.equal(G.byId(g, 'p5').role, 'buyucu');
+  assert.equal(r.revived, null);
+  assert.equal(g.reviveUsed, false);
+  assert.equal(isAlive(g, 'p7'), false);
+  assert.ok(G.nightOptions(g, 'p5').some(o => o.type === 'revive'));
+
+  const s = freshN(12);
+  assert.equal(G.byId(s, 'p7').role, 'susturucu');
+  G.resolveNight(s, { block: 'p7', silence: 'p3' });
+  assert.equal(G.byId(s, 'p3').silenced, false);
+  const loud = freshN(12);
+  G.resolveNight(loud, { silence: 'p3' });
+  assert.equal(G.byId(loud, 'p3').silenced, true);
+});
+
+test('matador block is applied before other powers in the same night', () => {
+  const g = fresh();
+  const r = G.resolveNight(g, { block: 'p3', kill: 'p6', save: 'p6', query: 'p1', gun: 'p0' });
+  assert.equal(isAlive(g, 'p6'), false); // blocked Doktor did not save the kill
+  assert.equal(g.doctorSelfUsed, false);
+  assert.ok(r.privateMsgs.some(m => m.to === 'p6' && /MAFYA/.test(m.text))); // Gözcü was not blocked
+  assert.equal(G.byId(g, 'p0').hasGun, true); // Silahçı was not blocked
+  assert.equal(g.gunGiven, true);
+  assert.deepStrictEqual(r.privateMsgs.filter(m => m.text === BLOCK_TEXT), [{ to: 'p3', text: BLOCK_TEXT }]);
+  assert.equal(/Doktor|Gözcü|Silahçı|Nişancı/.test(BLOCK_TEXT), false);
+});

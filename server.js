@@ -569,9 +569,10 @@ class Room {
         if (!isSpeaker || this.speaker.kind !== 'speech' || typeof data.target !== 'string') return;
         const r = G.useGun(g, p.id, data.target);
         if (!r) return;
+        // The shot replaces the lynch: the announcement, then night. No vote.
         this.speaker = null;
         return this.announce(r.mafia ? `💥 ${me.name}, ${r.name} oyuncusunu vurdu: MAFYA çıktı! Oyundan çıktı. Gece oluyor.`
-          : `💥 ${me.name}, ${r.name} oyuncusunu vurdu: İYİ çıktı. Kimse çıkmıyor. Gece oluyor.`, () => this.startNight());
+          : `💥 ${me.name}, ${r.name} oyuncusunu vurdu: MASUM çıktı. Kimse çıkmıyor. Gece oluyor.`, () => this.startNight());
       }
       case 'fedai': {
         if (!DAY_PHASES.includes(this.phase) || typeof data.target !== 'string') return;
