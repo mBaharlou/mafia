@@ -285,6 +285,7 @@ addEventListener('beforeunload', e => {
 });
 function showHome() {
   $('home').classList.remove('hidden'); $('room').classList.add('hidden'); $('topnav').classList.remove('hidden');
+  syncHeaderHeight();
   document.documentElement.dataset.phase = 'night'; FX.mode('night'); SFX.mode('night'); SFX.duck(false);
   document.body.classList.remove('scene-on', 'lobby-on');
   Scene.hide();
@@ -305,6 +306,7 @@ function render() {
   const s = state;
   $('home').classList.add('hidden');
   $('topnav').classList.add('hidden');
+  syncHeaderHeight();
   $('room').classList.remove('hidden');
   const mode = DARK.includes(s.phase) ? 'night' : 'day';
   document.documentElement.dataset.phase = mode;
@@ -605,12 +607,21 @@ function layoutPanels() {
   }
 }
 stackMq.addEventListener('change', () => { layoutPanels(); layoutSeats(); });
+function syncHeaderHeight() {
+  const nav = $('topnav');
+  const cs = nav && getComputedStyle(nav);
+  const on = !!(nav && cs.display !== 'none' && cs.visibility !== 'hidden');
+  document.documentElement.style.setProperty('--header-h', (on ? Math.ceil(nav.getBoundingClientRect().height) : 0) + 'px');
+}
+syncHeaderHeight();
+new ResizeObserver(syncHeaderHeight).observe($('topnav'));
 addEventListener('resize', () => {
+  syncHeaderHeight();
   if (document.body.classList.contains('kb-open')) return;
   if (state && (state.phase === 'lobby' || state.phase === 'starting')) paintLobby(state);
   layoutSeats();
 });
-document.fonts?.ready.then(() => { if (state) { layoutSeats(); if (Scene.wanted(state)) Scene.sync(state); } });
+document.fonts?.ready.then(() => { syncHeaderHeight(); if (state) { layoutSeats(); if (Scene.wanted(state)) Scene.sync(state); } });
 Scene.whenReady(() => { Scene.preloadLobby(); if (state) render(); });
 layoutPanels();
 

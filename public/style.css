@@ -12,7 +12,9 @@
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
+  --header-h: 4.5rem;
 }
+html { scroll-padding-top: calc(var(--header-h) + 8px); }
 [data-phase="day"] {
   --sky1: #2B1A14; --sky2: #6B3A22; --sky3: #C9763A;
   --spot: rgba(255, 210, 140, .26);
@@ -47,7 +49,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---------- shared UI ---------- */
 .glass { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 18px; backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
-input, select { width: 100%; background: rgba(0, 0, 0, .35); border: 1px solid var(--glass-line); border-radius: 12px; padding: 13px 15px; font-size: 16px; min-height: 44px; transition: border-color .2s, box-shadow .2s; scroll-margin: 16px 0 40vh; }
+input, select { width: 100%; background: rgba(0, 0, 0, .35); border: 1px solid var(--glass-line); border-radius: 12px; padding: 13px 15px; font-size: 16px; min-height: 44px; transition: border-color .2s, box-shadow .2s; scroll-margin: calc(var(--header-h) + 12px) 0 24px; }
 input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(242, 181, 68, .15); outline: none; }
 button { border: 0; cursor: pointer; border-radius: 12px; font-family: var(--f-ui); letter-spacing: 1px; font-weight: 600; min-height: 44px; min-width: 44px; }
 button:disabled { cursor: not-allowed; opacity: .5; }
@@ -141,8 +143,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     order: -1;
     display: grid;
     position: sticky;
-    top: calc(12px + var(--sat));
-    height: calc(100dvh - 180px - var(--sat) - var(--sab));
+    top: calc(var(--header-h) + var(--sat));
+    height: calc(100dvh - var(--header-h) - 16px - var(--sat) - var(--sab));
     align-self: start;
   }
   .char-summary, .join-card > .char-kicker, .join-card > .char-title { display: none; }
@@ -179,7 +181,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .empty { color: var(--soft); font-size: 14px; padding: 8px 2px; }
 .code-input { text-transform: uppercase; letter-spacing: 4px; font-family: var(--f-ui); }
 
-.home-right { position: relative; min-height: 0; display: grid; align-items: stretch; pointer-events: none; }
+.home-right { min-height: 0; display: grid; align-items: stretch; pointer-events: none; }
 
 /* ---------- modal ---------- */
 .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); background: rgba(0, 0, 0, .6); animation: fade .25s; }
@@ -409,7 +411,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 #home { padding-top: 12px; }
 
 /* sound panel */
-.sound-panel { position: fixed; top: calc(64px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); z-index: 70; width: min(270px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))); max-height: calc(100dvh - 88px); overflow: auto; padding: 18px 20px; }
+.sound-panel { position: fixed; top: calc(var(--header-h) + 8px + var(--sat)); right: calc(12px + env(safe-area-inset-right)); z-index: 70; width: min(270px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))); max-height: calc(100dvh - var(--header-h) - 16px); overflow: auto; padding: 18px 20px; }
 .sp-head { font: 600 14px var(--f-ui); letter-spacing: 4px; margin-bottom: 8px; }
 .sp-row { display: grid; grid-template-columns: minmax(72px, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; font-size: 14px; }
 .sp-row input[type=checkbox] { width: 44px; height: 44px; min-height: 44px; justify-self: end; accent-color: var(--gold); }
@@ -514,8 +516,8 @@ body.kb-open { padding-bottom: max(42vh, 240px); }
     grid-column: 2;
     grid-row: 1;
     position: sticky;
-    top: calc(48px + var(--sat));
-    height: calc(100dvh - 60px - var(--sat) - var(--sab));
+    top: calc(var(--header-h) + var(--sat));
+    height: calc(100dvh - var(--header-h) - 8px - var(--sat) - var(--sab));
     align-self: start;
   }
   .char-hero { min-height: 0; height: 100%; padding: 8px 12px 44px; }
