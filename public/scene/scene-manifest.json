@@ -557,6 +557,278 @@
      ]
     }
    }
+  },
+  "bambu": {
+   "name": "Bambu",
+   "accent": "#C4A35A",
+   "files": {
+    "idle": {
+     "full": "/scene/players/bambu-idle.webp",
+     "small": "/scene/players/bambu-idle-512h.webp"
+    },
+    "speaking": {
+     "full": "/scene/players/bambu-speaking.webp",
+     "small": "/scene/players/bambu-speaking-512h.webp"
+    },
+    "dead": {
+     "full": "/scene/players/bambu-dead.webp",
+     "small": "/scene/players/bambu-dead-512h.webp"
+    }
+   },
+   "anchors": {
+    "idle": {
+     "head_top": [
+      0.4961,
+      0.0996
+     ],
+     "bbox": [
+      0.1458,
+      0.0996,
+      0.8464,
+      0.96
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    },
+    "speaking": {
+     "head_top": [
+      0.444,
+      0.0996
+     ],
+     "bbox": [
+      0.0391,
+      0.0996,
+      0.849,
+      0.96
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    },
+    "dead": {
+     "head_top": [
+      0.4551,
+      0.3574
+     ],
+     "bbox": [
+      0.1081,
+      0.3574,
+      0.8021,
+      0.96
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    }
+   }
+  },
+  "mochi": {
+   "name": "Mochi",
+   "accent": "#4A5D8A",
+   "files": {
+    "idle": {
+     "full": "/scene/players/mochi-idle.webp",
+     "small": "/scene/players/mochi-idle-512h.webp"
+    },
+    "speaking": {
+     "full": "/scene/players/mochi-speaking.webp",
+     "small": "/scene/players/mochi-speaking-512h.webp"
+    },
+    "dead": {
+     "full": "/scene/players/mochi-dead.webp",
+     "small": "/scene/players/mochi-dead-512h.webp"
+    }
+   },
+   "anchors": {
+    "idle": {
+     "head_top": [
+      0.5404,
+      0.1006
+     ],
+     "bbox": [
+      0.1875,
+      0.1006,
+      0.8932,
+      0.96
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    },
+    "speaking": {
+     "head_top": [
+      0.4831,
+      0.0996
+     ],
+     "bbox": [
+      0.0703,
+      0.0996,
+      0.8958,
+      0.959
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    },
+    "dead": {
+     "head_top": [
+      0.5189,
+      0.3574
+     ],
+     "bbox": [
+      0.1784,
+      0.3574,
+      0.8594,
+      0.96
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    }
+   }
+  },
+  "mis": {
+   "name": "Mis",
+   "accent": "#6BA3D1",
+   "files": {
+    "idle": {
+     "full": "/scene/players/mis-idle.webp",
+     "small": "/scene/players/mis-idle-512h.webp"
+    },
+    "speaking": {
+     "full": "/scene/players/mis-speaking.webp",
+     "small": "/scene/players/mis-speaking-512h.webp"
+    },
+    "dead": {
+     "full": "/scene/players/mis-dead.webp",
+     "small": "/scene/players/mis-dead-512h.webp"
+    }
+   },
+   "anchors": {
+    "idle": {
+     "head_top": [
+      0.5059,
+      0.1006
+     ],
+     "bbox": [
+      0.1458,
+      0.1006,
+      0.8659,
+      0.9609
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    },
+    "speaking": {
+     "head_top": [
+      0.4811,
+      0.0996
+     ],
+     "bbox": [
+      0.0911,
+      0.0996,
+      0.8711,
+      0.96
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    },
+    "dead": {
+     "head_top": [
+      0.4987,
+      0.3574
+     ],
+     "bbox": [
+      0.1953,
+      0.3574,
+      0.8021,
+      0.959
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    }
+   }
+  },
+  "lucy": {
+   "name": "Lucy",
+   "accent": "#C47A88",
+   "files": {
+    "idle": {
+     "full": "/scene/players/lucy-idle.webp",
+     "small": "/scene/players/lucy-idle-512h.webp"
+    },
+    "speaking": {
+     "full": "/scene/players/lucy-speaking.webp",
+     "small": "/scene/players/lucy-speaking-512h.webp"
+    },
+    "dead": {
+     "full": "/scene/players/lucy-dead.webp",
+     "small": "/scene/players/lucy-dead-512h.webp"
+    }
+   },
+   "anchors": {
+    "idle": {
+     "head_top": [
+      0.5312,
+      0.0996
+     ],
+     "bbox": [
+      0.1237,
+      0.0996,
+      0.9388,
+      0.96
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    },
+    "speaking": {
+     "head_top": [
+      0.4805,
+      0.0996
+     ],
+     "bbox": [
+      0.0247,
+      0.0996,
+      0.9362,
+      0.96
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    },
+    "dead": {
+     "head_top": [
+      0.5111,
+      0.3584
+     ],
+     "bbox": [
+      0.1602,
+      0.3584,
+      0.862,
+      0.96
+     ],
+     "feet": [
+      0.5,
+      0.96
+     ]
+    }
+   }
   }
  },
  "kahin": {
@@ -865,7 +1137,7 @@
    "ring ry multiplier"
   ]
  },
- "ids_note": "Character ids are final and identical to the MAFIA-4 pack folders: vinil, pelus, goz, rakun, fitil, murekkep, penguen, teneke.",
+ "ids_note": "Character ids match the select pack: vinil, pelus, goz, rakun, fitil, murekkep, penguen, teneke, bambu, mochi, mis, lucy.",
  "scene_selection": {
   "pool": "all scenes with status \"active\" (now: meydan, cember)",
   "who_picks": "server, once, at room creation (uniform random over the pool; optional weights field later). The lobby, resume and the first game share that id. reset() after a game has been created picks again, so a later game in the same room can change scene. start() does not re-pick.",

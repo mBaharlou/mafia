@@ -236,7 +236,7 @@ test('a game shares one scene id, and resume keeps it', { timeout: 120000 }, asy
     await wait(40);
     resetForTests();
 
-    const seen = { sceneId: null, spoke: new Set(), died: false, day: 0, phases: new Set(), error: null };
+    const seen = { sceneId: null, spoke: new Set(), died: false, day: 0, phases: new Set(), error: null, characters: null };
     let finished;
     let dayTimer;
     const done = new Promise((resolve, reject) => {
@@ -253,6 +253,7 @@ test('a game shares one scene id, and resume keeps it', { timeout: 120000 }, asy
           else if (!seen.sceneId) seen.sceneId = s.sceneId;
           else if (s.sceneId !== seen.sceneId) seen.error = 'scene changed ' + seen.sceneId + ' -> ' + s.sceneId;
         }
+        if (i === 0 && s.players?.length === 16) seen.characters = s.players.map(p => p.characterId);
         if (s.day) seen.day = Math.max(seen.day, s.day);
         if ((s.phase === 'speech' || s.phase === 'defense') && s.speaker) seen.spoke.add(s.speaker.id);
         if (s.players?.some(p => p.alive === false)) seen.died = true;
@@ -284,6 +285,10 @@ test('a game shares one scene id, and resume keeps it', { timeout: 120000 }, asy
     assert.equal(seen.died, true);
     assert.ok(seen.day >= 3, 'reached day ' + seen.day);
     assert.ok(SCENE_IDS.includes(seen.sceneId));
+    assert.equal(seen.characters.length, 16);
+    assert.ok(seen.characters.every(id => ids.includes(id)));
+    assert.ok(new Set(seen.characters).size < 16, '16 seats repeat characters when there are 12');
+    for (const id of ['bambu', 'mochi', 'mis', 'lucy']) assert.ok(seen.characters.includes(id), id);
     for (const c of bots) c.close();
   } finally {
     for (const c of bots) c.close();
