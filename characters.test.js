@@ -29,7 +29,7 @@ async function waitFor(fn, ms = 2000) {
 test('character id validation', () => {
   const disk = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'characters', 'characters.json'), 'utf8'));
   assert.deepEqual(CHARACTERS.list.map(c => c.id), disk.characters.map(c => c.id));
-  assert.deepEqual(CHARACTERS.list.map(c => c.id), ['vinil', 'pelus', 'goz', 'rakun', 'fitil', 'murekkep', 'penguen', 'teneke']);
+  assert.deepEqual(CHARACTERS.list.map(c => c.id), ['vinil', 'pelus', 'goz', 'rakun', 'fitil', 'murekkep', 'penguen', 'teneke', 'bambu', 'mochi', 'mis', 'lucy']);
   for (const c of CHARACTERS.list) {
     assert.equal(parseCharacterId(c.id).id, c.id);
     assert.equal(typeof c.anchors, 'object');
@@ -54,6 +54,49 @@ test('character id validation', () => {
 
   assert.equal(parseCharacterId('z'.repeat(LIMITS.characterIdMax + 1)).error, 'oversize');
   assert.equal(parseCharacterId('x'.repeat(5000)).error, 'oversize');
+});
+
+const NEW_IDS = ['bambu', 'mochi', 'mis', 'lucy'];
+
+test('bambu, mochi, mis and lucy are selectable and their assets exist', () => {
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  assert.match(html, /id="charCount">12 karakter</);
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'scene', 'scene-manifest.json'), 'utf8'));
+  assert.equal(CHARACTERS.list.length, 12);
+  for (const id of NEW_IDS) {
+    assert.equal(parseCharacterId(id).id, id);
+    const c = CHARACTERS.byId.get(id);
+    assert.equal(c.anchors.eye_line, 0.45);
+    assert.equal(c.anchors.ground_line, 0.95);
+    assert.ok(Math.abs(c.anchors.hat_scale - c.anchors.head_width / 0.4) < 0.00015, id);
+    assert.equal(c.anchors.head_top[0], c.anchors.face_center[0]);
+    const crop = c.avatar_crop;
+    assert.ok(Math.abs((crop[2] - crop[0]) - (crop[3] - crop[1])) < 0.001, id + ' crop');
+    for (const state of ['default', 'speaking', 'dead']) {
+      for (const size of ['128', '256', '512']) {
+        const url = c.states[state][size];
+        assert.ok(url.endsWith('.webp'), url);
+        assert.ok(fs.existsSync(path.join(__dirname, 'public', url.replace(/^\//, ''))), url);
+      }
+    }
+    const player = manifest.players[id];
+    assert.equal(player.name, c.name);
+    assert.equal(player.accent, c.accent);
+    for (const state of ['idle', 'speaking', 'dead']) {
+      for (const key of ['full', 'small']) {
+        const url = player.files[state][key];
+        assert.ok(url.endsWith('.webp'), url);
+        assert.ok(fs.existsSync(path.join(__dirname, 'public', url.replace(/^\//, ''))), url);
+      }
+      const [hx, hy] = player.anchors[state].head_top;
+      const [x0, y0, x1, y1] = player.anchors[state].bbox;
+      assert.ok(hx >= x0 && hx <= x1, id + ' ' + state);
+      assert.equal(hy, y0);
+      assert.deepEqual(player.anchors[state].feet, [0.5, 0.96]);
+    }
+  }
+  const shipped = fs.readdirSync(path.join(__dirname, 'public', 'scene', 'players'));
+  assert.ok(shipped.every(name => !name.endsWith('.png')));
 });
 
 test('chosen character syncs to the room and a join without one is rejected', { timeout: 20_000 }, async () => {

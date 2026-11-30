@@ -171,7 +171,7 @@ function knownScene(id) {
 }
 
 // { id } or { error: 'missing' | 'type' | 'oversize' | 'unknown' }.
-// The same id may be used by more than one player (16 seats, 8 characters).
+// The same id may be used by more than one player (16 seats, 12 characters).
 function parseCharacterId(v) {
   if (v == null || v === '') return { error: 'missing' };
   if (typeof v !== 'string') return { error: 'type' };
@@ -384,7 +384,7 @@ class Room {
   // ---------- lobby ----------
   join(name, meta = {}) {
     if (this.phase !== 'lobby' || this.players.length >= this.size) return null;
-    // Duplicate character picks are allowed: 16 seats, 8 characters. Player colour keeps the seats apart.
+    // Duplicate character picks are allowed: 16 seats, 12 characters. Player colour keeps the seats apart.
     const p = { id: newId(), token: newId(), name, characterId: meta.characterId, socketId: null, connected: true, nonce: 0, ip: meta.ip || '', sid: meta.sid || '' };
     this.players.push(p);
     this.activityAt = Date.now();

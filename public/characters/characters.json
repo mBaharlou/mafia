@@ -480,6 +480,234 @@
       "placeholder": {
         "initial": "T"
       }
+    },
+    {
+      "id": "bambu",
+      "name": "Bambu",
+      "description": "Peluş panda; sakin, tombul ve altın bantlı fötrlü.",
+      "description_tr": "Peluş panda; sakin, tombul ve altın bantlı fötrlü.",
+      "description_en": "A plump plush panda in a gold-banded fedora; calm and sturdy.",
+      "accent": "#C4A35A",
+      "images": {
+        "128": "/characters/bambu-128.webp",
+        "256": "/characters/bambu-256.webp",
+        "512": "/characters/bambu-512.webp"
+      },
+      "states": {
+        "default": {
+          "128": "/characters/bambu-128.webp",
+          "256": "/characters/bambu-256.webp",
+          "512": "/characters/bambu-512.webp"
+        },
+        "speaking": {
+          "128": "/characters/bambu-speaking-128.webp",
+          "256": "/characters/bambu-speaking-256.webp",
+          "512": "/characters/bambu-speaking-512.webp"
+        },
+        "dead": {
+          "128": "/characters/bambu-dead-128.webp",
+          "256": "/characters/bambu-dead-256.webp",
+          "512": "/characters/bambu-dead-512.webp"
+        }
+      },
+      "anchors": {
+        "head_top": [
+          0.5078,
+          0.2087
+        ],
+        "face_center": [
+          0.5078,
+          0.4672
+        ],
+        "eye_line": 0.45,
+        "body_center": [
+          0.5049,
+          0.7172
+        ],
+        "ground_line": 0.95,
+        "head_width": 0.5332,
+        "hat_scale": 1.333
+      },
+      "avatar_crop": [
+        0.2031,
+        0.0625,
+        0.8125,
+        0.6719
+      ],
+      "placeholder": {
+        "initial": "B"
+      }
+    },
+    {
+      "id": "mochi",
+      "name": "Mochi",
+      "description": "Gri erkek kedi; kendinden emin, takım elbiseli.",
+      "description_tr": "Gri erkek kedi; kendinden emin, takım elbiseli.",
+      "description_en": "A dapper grey tomcat in a navy three-piece suit.",
+      "accent": "#4A5D8A",
+      "images": {
+        "128": "/characters/mochi-128.webp",
+        "256": "/characters/mochi-256.webp",
+        "512": "/characters/mochi-512.webp"
+      },
+      "states": {
+        "default": {
+          "128": "/characters/mochi-128.webp",
+          "256": "/characters/mochi-256.webp",
+          "512": "/characters/mochi-512.webp"
+        },
+        "speaking": {
+          "128": "/characters/mochi-speaking-128.webp",
+          "256": "/characters/mochi-speaking-256.webp",
+          "512": "/characters/mochi-speaking-512.webp"
+        },
+        "dead": {
+          "128": "/characters/mochi-dead-128.webp",
+          "256": "/characters/mochi-dead-256.webp",
+          "512": "/characters/mochi-dead-512.webp"
+        }
+      },
+      "anchors": {
+        "head_top": [
+          0.4473,
+          0.2259
+        ],
+        "face_center": [
+          0.4473,
+          0.4337
+        ],
+        "eye_line": 0.45,
+        "body_center": [
+          0.4678,
+          0.6837
+        ],
+        "ground_line": 0.95,
+        "head_width": 0.4948,
+        "hat_scale": 1.237
+      },
+      "avatar_crop": [
+        0.1719,
+        0.0938,
+        0.7227,
+        0.6445
+      ],
+      "placeholder": {
+        "initial": "M"
+      }
+    },
+    {
+      "id": "mis",
+      "name": "Mis",
+      "description": "Kıvırcık tüylü krem beyazı dişi köpek (poodle/bichon); pudra mavisi elbiseli, krem atkılı ve fötründe küçük bir çiçek.",
+      "description_tr": "Kıvırcık tüylü krem beyazı dişi köpek (poodle/bichon); pudra mavisi elbiseli, krem atkılı ve fötründe küçük bir çiçek.",
+      "description_en": "A creamy-white girl pup with curly bichon/poodle fur, in a powder-blue dress, a cream scarf, and a flower on her fedora.",
+      "accent": "#6BA3D1",
+      "images": {
+        "128": "/characters/mis-128.webp",
+        "256": "/characters/mis-256.webp",
+        "512": "/characters/mis-512.webp"
+      },
+      "states": {
+        "default": {
+          "128": "/characters/mis-128.webp",
+          "256": "/characters/mis-256.webp",
+          "512": "/characters/mis-512.webp"
+        },
+        "speaking": {
+          "128": "/characters/mis-speaking-128.webp",
+          "256": "/characters/mis-speaking-256.webp",
+          "512": "/characters/mis-speaking-512.webp"
+        },
+        "dead": {
+          "128": "/characters/mis-dead-128.webp",
+          "256": "/characters/mis-dead-256.webp",
+          "512": "/characters/mis-dead-512.webp"
+        }
+      },
+      "anchors": {
+        "head_top": [
+          0.4824,
+          0.2016
+        ],
+        "face_center": [
+          0.4824,
+          0.4617
+        ],
+        "eye_line": 0.45,
+        "body_center": [
+          0.4785,
+          0.7117
+        ],
+        "ground_line": 0.95,
+        "head_width": 0.5919,
+        "hat_scale": 1.4798
+      },
+      "avatar_crop": [
+        0.1641,
+        0.0488,
+        0.8008,
+        0.6855
+      ],
+      "placeholder": {
+        "initial": "M"
+      }
+    },
+    {
+      "id": "lucy",
+      "name": "Lucy",
+      "description": "Beyaz-gri, tombul dişi kedi; gül kurusu ceketli.",
+      "description_tr": "Beyaz-gri, tombul dişi kedi; gül kurusu ceketli.",
+      "description_en": "A chubby white-and-grey she-cat in a dusty-rose jacket.",
+      "accent": "#C47A88",
+      "images": {
+        "128": "/characters/lucy-128.webp",
+        "256": "/characters/lucy-256.webp",
+        "512": "/characters/lucy-512.webp"
+      },
+      "states": {
+        "default": {
+          "128": "/characters/lucy-128.webp",
+          "256": "/characters/lucy-256.webp",
+          "512": "/characters/lucy-512.webp"
+        },
+        "speaking": {
+          "128": "/characters/lucy-speaking-128.webp",
+          "256": "/characters/lucy-speaking-256.webp",
+          "512": "/characters/lucy-speaking-512.webp"
+        },
+        "dead": {
+          "128": "/characters/lucy-dead-128.webp",
+          "256": "/characters/lucy-dead-256.webp",
+          "512": "/characters/lucy-dead-512.webp"
+        }
+      },
+      "anchors": {
+        "head_top": [
+          0.4648,
+          0.231
+        ],
+        "face_center": [
+          0.4648,
+          0.4355
+        ],
+        "eye_line": 0.45,
+        "body_center": [
+          0.4658,
+          0.6855
+        ],
+        "ground_line": 0.95,
+        "head_width": 0.4856,
+        "hat_scale": 1.214
+      },
+      "avatar_crop": [
+        0.1992,
+        0.1035,
+        0.7305,
+        0.6348
+      ],
+      "placeholder": {
+        "initial": "L"
+      }
     }
   ]
 }
