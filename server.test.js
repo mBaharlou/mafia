@@ -41,7 +41,11 @@ function playGame(url, size, opts = {}) {
           if (target) c.emit('vote', { targets: [target] });
         }
         if (s.phase === 'poll' && s.poll.mine === undefined) c.emit('poll', { yes: true });
-        if (s.phase === 'night') for (const o of s.options) if (!o.chosen) c.emit('action', { type: o.type, target: pick(o.targets), role: o.roles && pick(o.roles) });
+        if (s.phase === 'night') for (const o of s.options) if (!o.chosen) {
+          // Passing keeps a scripted lynch in place; Büyücü may still revive.
+          const target = o.type === 'return' ? null : pick(o.targets);
+          c.emit('action', { type: o.type, target, role: o.roles && pick(o.roles) });
+        }
       });
       if (code) c.emit('join', { name: 'Bot' + i, code, characterId: characterIds[i % characterIds.length] });
       return c;
